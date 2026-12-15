@@ -283,7 +283,7 @@ pulumi config set --secret mlflow:password <password>
 | Module | Resources | Functions |
 |---|---|---|
 | `index` | `Experiment` | `getExperiment`, `getExperimentByName`, `searchExperiments` |
-| `registry` | `RegisteredModel`, `ModelVersion`, `RegisteredModelAlias`, `RegisteredModelTag` | `getRegisteredModel`, `searchRegisteredModels`, `getLatestVersions`, `getModelVersion`, `searchModelVersions`, `getModelVersionByAlias`, `getModelVersionDownloadUri` |
+| `registry` | `RegisteredModel`, `ModelVersion`, `RegisteredModelAlias`, `RegisteredModelTag`, `ModelVersionPromotion` | `getRegisteredModel`, `searchRegisteredModels`, `getLatestVersions`, `getModelVersion`, `searchModelVersions`, `getModelVersionByAlias`, `getModelVersionDownloadUri` |
 | `auth` | `User`, `ExperimentPermission`, `RegisteredModelPermission` | `getUser`, `getExperimentPermission`, `getRegisteredModelPermission` |
 
 - **Experiments** group training runs and their artifacts. The provider manages the experiment itself (name,
@@ -295,6 +295,8 @@ pulumi config set --secret mlflow:password <password>
   which MLflow has deprecated.
 - **`RegisteredModelTag`** manages one tag on a model that something else owns, such as a training pipeline, without
   taking over the model.
+- **`ModelVersionPromotion`** copies a model version and its artifact files from another tracking server onto this
+  one, for teams that run one server per environment. It is a one-time copy: destroying it deletes nothing.
 - **Access control** resources need the tracking server to run with MLflow's built-in authentication app:
 
   ```bash
@@ -326,6 +328,8 @@ The **Import** section of each resource's page gives its ID format.
 ## Guides
 
 - [Promote a model with aliases](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/promote-model-with-aliases.md) — blue/green model rollouts with `champion` and `challenger` aliases.
+- [Promote a model across servers](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/promote-across-servers.md) — copy a version and its artifacts from one tracking server to another, such as testing to production.
 - [Register a model from an existing experiment](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/register-model-from-existing-experiment.md) — look an experiment up with a function and build the registry entry around it.
 - [Tag a model you don't own](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/tag-existing-registry-entities.md) — attach one governance tag, such as the serving host, to a model owned elsewhere.
 - [Set up access control](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/access-control.md) — manage users and per-experiment and per-model permissions.
+- [Work alongside the MLflow UI](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/work-alongside-the-mlflow-ui.md) — share a server with people who change it by hand, without undoing each other.

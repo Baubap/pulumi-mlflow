@@ -2,7 +2,7 @@
 title: Set up access control
 meta_desc: Manage MLflow users and per-experiment and per-model permissions with the Pulumi MLflow provider.
 layout: package
-weight: 4
+weight: 5
 ---
 
 The `auth` module manages MLflow's built-in authentication: users and per-experiment / per-registered-model

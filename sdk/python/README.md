@@ -22,7 +22,7 @@ It does not log runs, metrics or artifacts. Training code keeps doing that with 
 | Module | Resources | Functions |
 |---|---|---|
 | `index` | `Experiment` | `getExperiment`, `getExperimentByName`, `searchExperiments` |
-| `registry` | `RegisteredModel`, `ModelVersion`, `RegisteredModelAlias`, `RegisteredModelTag` | `getRegisteredModel`, `searchRegisteredModels`, `getLatestVersions`, `getModelVersion`, `searchModelVersions`, `getModelVersionByAlias`, `getModelVersionDownloadUri` |
+| `registry` | `RegisteredModel`, `ModelVersion`, `RegisteredModelAlias`, `RegisteredModelTag`, `ModelVersionPromotion` | `getRegisteredModel`, `searchRegisteredModels`, `getLatestVersions`, `getModelVersion`, `searchModelVersions`, `getModelVersionByAlias`, `getModelVersionDownloadUri` |
 | `auth` | `User`, `ExperimentPermission`, `RegisteredModelPermission` | `getUser`, `getExperimentPermission`, `getRegisteredModelPermission` |
 
 The `auth` module needs the tracking server to run with MLflow's authentication app
@@ -123,6 +123,9 @@ A server with no authentication needs only `trackingUri`. Every request carries 
   version is `champion`; `ModelVersion.stage` still works on servers that support it and warns on MLflow 3.
 - **One tag on a model you don't own.** `RegisteredModelTag` manages a single tag without taking over the model.
   The `tags` map on `RegisteredModel` is for models the program owns.
+- **One server per environment.** `ModelVersionPromotion` copies a model version and its artifact files from one
+  tracking server to another (testing to production), between `s3://` stores or through the servers' artifact
+  proxy, and records on the copy where it came from. It is a one-time copy: destroying it deletes nothing.
 
 Three things about MLflow itself are worth knowing before you run `pulumi destroy`:
 
@@ -152,9 +155,11 @@ oldest supported version, the last 2.x and the newest 3.x, and every week agains
 ## Guides
 
 - [Promote a model with aliases](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/promote-model-with-aliases.md)
+- [Promote a model across servers](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/promote-across-servers.md)
 - [Register a model from an existing experiment](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/register-model-from-existing-experiment.md)
 - [Tag a model you don't own](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/tag-existing-registry-entities.md)
 - [Set up access control](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/access-control.md)
+- [Work alongside the MLflow UI](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/work-alongside-the-mlflow-ui.md)
 
 ## Roadmap
 
@@ -172,6 +177,7 @@ make provider          # build the plugin into ./bin
 make test_provider     # unit tests, no server needed
 make mlflow-up && make test_e2e && make mlflow-down    # end to end against a real MLflow server in Docker
 make test_matrix MLFLOW_TAGS="v2.22.4 v3.18.1"         # the same, across MLflow versions
+make promotion-up && make test_e2e_promotion && make promotion-down   # ModelVersionPromotion, between real servers
 make generate_schema generate_nodejs generate_python generate_go   # regenerate schema and SDKs
 ```
 

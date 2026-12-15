@@ -2,7 +2,7 @@
 title: "Tag a model you don't own"
 meta_desc: Manage a single tag on an MLflow registered model that another team or pipeline owns, with the Pulumi MLflow provider.
 layout: package
-weight: 3
+weight: 4
 ---
 
 Often the registered model itself is created and owned elsewhere — by a training pipeline, a data scientist's

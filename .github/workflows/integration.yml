@@ -21,6 +21,7 @@ on:
   pull_request:
     paths:
       - "provider/**"
+      - "Makefile"
       - "go.mod"
       - "go.sum"
       - ".github/workflows/integration.yml"
@@ -60,7 +61,9 @@ jobs:
           echo "Selected MLflow versions: $VERSIONS"
           echo "versions=$(echo "$VERSIONS" | jq -R -c 'split(",") | map(gsub("^\\s+|\\s+$";""))')" >> "$GITHUB_OUTPUT"
 
-  # One ephemeral MLflow server per version tag; run the full lifecycle suite.
+  # Per version tag: one ephemeral MLflow server for the resource lifecycle
+  # suite, then two pairs of servers and an S3-compatible store for the
+  # ModelVersionPromotion suite (provider/e2e/docker-compose.promotion.yml).
   ephemeral:
     needs: config
     runs-on: blacksmith-4vcpu-ubuntu-2404-arm
@@ -105,3 +108,14 @@ jobs:
       - name: Stop MLflow
         if: always()
         run: docker rm -f mlflow || true
+
+      - name: Start the promotion servers (MLflow ${{ matrix.mlflow }})
+        run: make promotion-up MLFLOW_TAG=${{ matrix.mlflow }}
+      - name: Run the promotion suite
+        run: make test_e2e_promotion
+      - name: Promotion server logs
+        if: failure()
+        run: docker compose -f provider/e2e/docker-compose.promotion.yml logs --tail 200 || true
+      - name: Stop the promotion servers
+        if: always()
+        run: make promotion-down || true

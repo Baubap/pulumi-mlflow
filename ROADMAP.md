@@ -7,9 +7,9 @@ you need is missing or in the wrong place, open an [issue](https://github.com/Ba
 ## Where it is today
 
 The `0.x` line covers the part of MLflow that is the same in 2.x and 3.x: experiments, the model registry
-(registered models, versions, aliases, single tags) and the authentication app (users and permissions). All of it
-supports `pulumi import`, and the end-to-end suite runs against the latest patch of every MLflow minor version from
-2.9 up.
+(registered models, versions, aliases, single tags), promotion of a model version between tracking servers, and the
+authentication app (users and permissions). All of it supports `pulumi import`, and the end-to-end suite runs against
+the latest patch of every MLflow minor version from 2.9 up.
 
 ## 1. Pulumi Registry listing
 
@@ -31,6 +31,9 @@ Known gaps in the current resources. These come before new resources.
 | Input validation | An invalid `stage` is rejected by the server after the model version already exists, which leaves the version behind. | Validate in `Check`, before anything is created. |
 | Import round trips | Not every resource has a test that imports it and then shows no changes. | Add one per resource, including names that contain `/`. |
 | Authentication app in CI | The end-to-end suite runs against servers without the auth app; `auth` resources are covered by unit tests only. | Add a `--app-name basic-auth` job to the matrix. |
+| Promotion: large files between S3 stores | A file over 5 GB is rejected, because one S3 `CopyObject` call cannot copy it. | Multipart copy. |
+| Promotion: other artifact stores | Only `s3://` and proxied (`mlflow-artifacts:/`) locations can be copied. | Google Cloud Storage and Azure Blob Storage. |
+| Promotion: failed copies | A failed promotion deletes its run but leaves the files it had already copied. | Remove them, or resume the copy. |
 
 ## 3. MLflow 3 resources
 
@@ -40,9 +43,6 @@ Resources that exist only in MLflow 3.x, each enabled by the server version dete
 - **Prompts** — registered prompts, versions and aliases.
 - **AI Gateway** — secrets, endpoints, model definitions, endpoint bindings, budget policies and guardrails.
 - **Logged models, scorers and evaluation datasets.**
-- **Model promotion between servers** — copy a model version, with its artifacts, from one tracking server to
-  another (for example testing to production). In progress in
-  [#8](https://github.com/Baubap/pulumi-mlflow/pull/8).
 - Agent, skill and MCP server registries, once their REST APIs settle upstream.
 
 ## 4. More languages

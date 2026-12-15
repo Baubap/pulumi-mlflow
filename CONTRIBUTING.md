@@ -22,7 +22,8 @@ provider/
   client/     # shared MLflow REST client, Config, auth, error handling, version detection, tag helpers
   version/    # var Version string (injected at build via -ldflags)
   tracking/   # module "index": Experiment (+ docs.go) + data-source functions
-  registry/   # module "registry": RegisteredModel, ModelVersion, RegisteredModelAlias (+ docs.go)
+  registry/   # module "registry": RegisteredModel, ModelVersion, RegisteredModelAlias, RegisteredModelTag,
+              # ModelVersionPromotion (+ artifacts.go, the artifact copy backends) (+ docs.go)
   auth/       # module "auth": User, ExperimentPermission, RegisteredModelPermission (+ descriptions.go)
   e2e/        # build-tagged (e2e) lifecycle tests against a real server
   provider.go # infer.NewProviderBuilder(): metadata + aggregates modules
@@ -149,6 +150,16 @@ the Registry's Guides section as they are, so each starts with front matter (`ti
 
   > On macOS, port 5000 is often taken by AirPlay — use `MLFLOW_PORT=5050`. Model-version `source` must be a
   > non-local URI (e.g. `s3://...`) unless a `run_id` is supplied.
+
+- **End-to-end, `ModelVersionPromotion`:** copying between servers needs more than one, so it has its own stack:
+  two pairs of MLflow servers (one pair with `s3://` artifact roots, one that proxies artifacts) and a local
+  S3-compatible store ([moto](https://github.com/getmoto/moto)), defined in
+  `provider/e2e/docker-compose.promotion.yml`. The tests copy real files over all four backend combinations.
+
+  ```bash
+  make promotion-up && make test_e2e_promotion && make promotion-down
+  make promotion-up MLFLOW_TAG=v2.22.4       # another MLflow version
+  ```
 
 - **Lint:** `make lint` (golangci-lint).
 

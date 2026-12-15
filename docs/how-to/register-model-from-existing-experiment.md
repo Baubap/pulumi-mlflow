@@ -2,7 +2,7 @@
 title: Register a model from an existing experiment
 meta_desc: Look up an existing MLflow experiment with the Pulumi MLflow provider and build the registered model, version and alias around it.
 layout: package
-weight: 2
+weight: 3
 ---
 
 A data scientist — or a training job — has already created an experiment, and now you want to codify the registry
