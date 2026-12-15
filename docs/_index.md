@@ -103,7 +103,7 @@ terraform {
   required_providers {
     mlflow = {
       source  = "pulumi/mlflow"
-      version = "0.2.6"
+      version = "0.3.0"
     }
   }
 }
