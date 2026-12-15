@@ -1,41 +1,138 @@
 ---
 title: MLflow
-meta_desc: The MLflow provider for Pulumi manages MLflow experiments, model registry entries, and access control through the MLflow REST API.
+meta_desc: Use the Pulumi MLflow provider to manage MLflow experiments, registered models, model versions, aliases, and access control as code.
 layout: package
 ---
 
-The MLflow provider for Pulumi lets you declaratively manage [MLflow](https://mlflow.org) resources — experiments,
-the model registry (registered models, model versions, and aliases), and access control (users and permissions) —
-through the MLflow REST API. It works with MLflow tracking servers **2.x and 3.x**.
+The MLflow provider for Pulumi lets you manage [MLflow](https://mlflow.org) resources — experiments, the model
+registry (registered models, model versions, aliases and tags), and access control (users and permissions) — as part
+of your Pulumi programs. It talks to the MLflow REST API of a tracking server you already run, and works with MLflow
+**2.9 and later, including 3.x**.
 
-Use it to codify the parts of your MLflow estate that are infrastructure: which experiments and registered models
-exist, which version an alias like `champion` points at, and who can read or edit them — reviewed and rolled out
-the same way as the rest of your Pulumi-managed platform.
+## Installation
 
-## Overview
+{{< chooser language "typescript,python,go,csharp,java,yaml,hcl" >}}
+{{% choosable language typescript %}}
 
-The provider is organized into three modules:
+npm:
 
-| Module | Resources | What it manages |
-|---|---|---|
-| `index` (tracking) | `Experiment` | Experiments that group runs and artifacts |
-| `registry` | `RegisteredModel`, `ModelVersion`, `RegisteredModelAlias`, `RegisteredModelTag` | The Model Registry: models, versions, deployment aliases, and single-tag management |
-| `auth` | `User`, `ExperimentPermission`, `RegisteredModelPermission` | Access control (requires the `mlflow.server.auth` app) |
+```bash
+npm install @baubap/mlflow
+```
 
-Each module also ships read-only **functions** (data sources) such as `getRegisteredModel`,
-`getModelVersionByAlias`, and `searchExperiments`.
+Yarn:
 
-## Example
+```bash
+yarn add @baubap/mlflow
+```
+
+pnpm:
+
+```bash
+pnpm add @baubap/mlflow
+```
+
+Bun:
+
+```bash
+bun add @baubap/mlflow
+```
+
+{{% /choosable %}}
+{{% choosable language python %}}
+
+pip:
+
+Add `baubap-mlflow` to `requirements.txt`, then run:
+
+```bash
+pip install -r requirements.txt
+```
+
+uv:
+
+```bash
+uv add baubap-mlflow
+```
+
+Poetry:
+
+```bash
+poetry add baubap-mlflow
+```
+
+{{% /choosable %}}
+{{% choosable language go %}}
+
+```bash
+go get github.com/Baubap/pulumi-mlflow/sdk/go/mlflow
+```
+
+{{% /choosable %}}
+{{% choosable language csharp %}}
+
+No SDK is published for this language. Run the following command from your Pulumi project to generate one locally and record it in `Pulumi.yaml`:
+
+```bash
+pulumi package add mlflow
+```
+
+{{% /choosable %}}
+{{% choosable language java %}}
+
+No SDK is published for this language. Run the following command from your Pulumi project to generate one locally and record it in `Pulumi.yaml`:
+
+```bash
+pulumi package add mlflow
+```
+
+{{% /choosable %}}
+{{% choosable language yaml %}}
+
+```bash
+pulumi package add mlflow
+```
+
+{{% /choosable %}}
+{{% choosable language hcl %}}
+
+Declare the provider in your program, then run `pulumi install`:
+
+```hcl
+terraform {
+  required_providers {
+    mlflow = {
+      source  = "pulumi/mlflow"
+      version = "0.2.6"
+    }
+  }
+}
+```
+
+```bash
+pulumi install
+```
+
+{{% /choosable %}}
+{{< /chooser >}}
+
+The plugin binary is downloaded automatically on first use; there is nothing else to install.
+
+## Example Usage
+
+The program below creates an experiment, registers a model with one version, and points the `champion` alias at
+that version.
 
 {{< chooser language "typescript,python,go" >}}
-
 {{% choosable language typescript %}}
+
 ```typescript
+import * as pulumi from "@pulumi/pulumi";
 import * as mlflow from "@baubap/mlflow";
 
 const experiment = new mlflow.Experiment("demo", {
     name: "fraud-detection",
-    tags: { team: "foundations" },
+    tags: { team: "ml-platform" },
 });
 
 const model = new mlflow.registry.RegisteredModel("fraud", {
@@ -49,21 +146,26 @@ const v1 = new mlflow.registry.ModelVersion("fraud-v1", {
 });
 
 // Point deployments at a mutable alias instead of a deprecated stage.
-new mlflow.registry.RegisteredModelAlias("fraud-champion", {
+const champion = new mlflow.registry.RegisteredModelAlias("fraud-champion", {
     modelName: model.name,
     alias: "champion",
     version: v1.version,
 });
-```
-{{% /choosable %}}
 
+export const experimentId = experiment.experimentId;
+export const championVersion = champion.version;
+```
+
+{{% /choosable %}}
 {{% choosable language python %}}
+
 ```python
+import pulumi
 import baubap_mlflow as mlflow
 
 experiment = mlflow.Experiment("demo",
     name="fraud-detection",
-    tags={"team": "foundations"})
+    tags={"team": "ml-platform"})
 
 model = mlflow.registry.RegisteredModel("fraud",
     name="fraud-detector",
@@ -74,14 +176,18 @@ v1 = mlflow.registry.ModelVersion("fraud-v1",
     source="s3://models/fraud/1")
 
 # Point deployments at a mutable alias instead of a deprecated stage.
-mlflow.registry.RegisteredModelAlias("fraud-champion",
+champion = mlflow.registry.RegisteredModelAlias("fraud-champion",
     model_name=model.name,
     alias="champion",
     version=v1.version)
-```
-{{% /choosable %}}
 
+pulumi.export("experimentId", experiment.experiment_id)
+pulumi.export("championVersion", champion.version)
+```
+
+{{% /choosable %}}
 {{% choosable language go %}}
+
 ```go
 package main
 
@@ -93,9 +199,9 @@ import (
 
 func main() {
 	pulumi.Run(func(ctx *pulumi.Context) error {
-		_, err := mlflow.NewExperiment(ctx, "demo", &mlflow.ExperimentArgs{
+		experiment, err := mlflow.NewExperiment(ctx, "demo", &mlflow.ExperimentArgs{
 			Name: pulumi.String("fraud-detection"),
-			Tags: pulumi.StringMap{"team": pulumi.String("foundations")},
+			Tags: pulumi.StringMap{"team": pulumi.String("ml-platform")},
 		})
 		if err != nil {
 			return err
@@ -114,46 +220,112 @@ func main() {
 		if err != nil {
 			return err
 		}
-		_, err = registry.NewRegisteredModelAlias(ctx, "fraud-champion", &registry.RegisteredModelAliasArgs{
+		// Point deployments at a mutable alias instead of a deprecated stage.
+		champion, err := registry.NewRegisteredModelAlias(ctx, "fraud-champion", &registry.RegisteredModelAliasArgs{
 			ModelName: model.Name,
 			Alias:     pulumi.String("champion"),
 			Version:   v1.Version,
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		ctx.Export("experimentId", experiment.ExperimentId)
+		ctx.Export("championVersion", champion.Version)
+		return nil
 	})
 }
 ```
-{{% /choosable %}}
 
+{{% /choosable %}}
 {{< /chooser >}}
 
-## Concepts
+Point the provider at your tracking server before running `pulumi up`:
+
+```bash
+pulumi config set mlflow:trackingUri https://mlflow.example.com
+pulumi config set --secret mlflow:token <your-token>
+```
+
+## Configuration
+
+- `trackingUri` (Required) — Base URL of the MLflow tracking server, e.g. `https://mlflow.example.com`. May also be
+  set with the `MLFLOW_TRACKING_URI` environment variable.
+- `token` (Optional, Secret) — Bearer token used to authenticate. May also be set with the `MLFLOW_TRACKING_TOKEN`
+  environment variable. When set, it takes precedence over `username` and `password`.
+- `username` (Optional) — Username for HTTP basic authentication. May also be set with the
+  `MLFLOW_TRACKING_USERNAME` environment variable. Used together with `password`, and ignored when `token` is set.
+- `password` (Optional, Secret) — Password for HTTP basic authentication. May also be set with the
+  `MLFLOW_TRACKING_PASSWORD` environment variable. Used together with `username`, and ignored when `token` is set.
+- `insecureSkipVerify` (Optional) — Skip TLS certificate verification when connecting to the tracking server.
+  Defaults to `false`. Not recommended outside of local testing.
+- `pluginDownloadURL` (Optional) — Where the Pulumi engine downloaded the provider plugin from. The engine sets it;
+  you do not need to.
+
+A server with no authentication needs only `trackingUri`.
+
+### Bearer token
+
+```bash
+pulumi config set mlflow:trackingUri https://mlflow.example.com
+pulumi config set --secret mlflow:token <your-token>
+```
+
+### HTTP basic authentication
+
+```bash
+pulumi config set mlflow:trackingUri https://mlflow.example.com
+pulumi config set mlflow:username <user>
+pulumi config set --secret mlflow:password <password>
+```
+
+## Resources
+
+| Module | Resources | Functions |
+|---|---|---|
+| `index` | `Experiment` | `getExperiment`, `getExperimentByName`, `searchExperiments` |
+| `registry` | `RegisteredModel`, `ModelVersion`, `RegisteredModelAlias`, `RegisteredModelTag` | `getRegisteredModel`, `searchRegisteredModels`, `getLatestVersions`, `getModelVersion`, `searchModelVersions`, `getModelVersionByAlias`, `getModelVersionDownloadUri` |
+| `auth` | `User`, `ExperimentPermission`, `RegisteredModelPermission` | `getUser`, `getExperimentPermission`, `getRegisteredModelPermission` |
 
 - **Experiments** group training runs and their artifacts. The provider manages the experiment itself (name,
-  artifact location, tags) — runs and metrics are logged at training time and are not Pulumi-managed.
-- **Registered models** are named entries in the Model Registry; **model versions** are immutable snapshots of a
-  model's artifacts (`source`). A version's `source`, `runId` and `runLink` are set once — changing them replaces
-  the version.
-- **Aliases** are mutable, named pointers (e.g. `champion`, `challenger`) from a registered model to a specific
-  version. They are the recommended way to drive deployments and **supersede the deprecated model *stages***
-  (`Staging`/`Production`), which are deprecated in MLflow 3. Prefer `RegisteredModelAlias` over `ModelVersion.stage`.
-- **Access control** (`User`, `ExperimentPermission`, `RegisteredModelPermission`) is only available when the
-  tracking server runs with the built-in auth app — see [Installation & Configuration](installation-configuration).
+  artifact location, tags). Runs and metrics are logged at training time and are not managed by Pulumi.
+- **Registered models** are named entries in the Model Registry, and **model versions** are immutable snapshots of a
+  model's artifacts. A version's `source`, `runId` and `runLink` are set once, so changing them replaces the version.
+- **Aliases** are mutable, named pointers (such as `champion` or `challenger`) from a registered model to one of its
+  versions. They are the recommended way to drive deployments and replace model *stages* (`Staging`, `Production`),
+  which MLflow has deprecated.
+- **`RegisteredModelTag`** manages one tag on a model that something else owns, such as a training pipeline, without
+  taking over the model.
+- **Access control** resources need the tracking server to run with MLflow's built-in authentication app:
 
-## MLflow 2.x and 3.x
+  ```bash
+  mlflow server --app-name basic-auth
+  ```
 
-The declarative REST surface these resources use is identical across MLflow 2.x and 3.x, so the same program works
-against either. The provider detects the server version at runtime and uses it only to warn when you set a
-deprecated field (for example, `ModelVersion.stage` on a 3.x server).
+  Against a server without it, these resources fail with an error saying the `mlflow.server.auth` app must be
+  enabled.
 
-## Guides
+## MLflow version support
 
-- [Promote a model with aliases](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/promote-model-with-aliases.md) — blue/green model rollouts using `champion`/`challenger` aliases.
-- [Register a model from an existing experiment](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/register-model-from-existing-experiment.md) — reference an experiment with a data source and build the registry entry around it.
-- [Tag a model you don't own](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/tag-existing-registry-entities.md) — attach a single governance tag (e.g. the serving host) to an externally-owned model with `RegisteredModelTag`.
-- [Set up access control](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/access-control.md) — manage users and per-experiment / per-model permissions.
+The REST endpoints these resources use are the same in MLflow 2.x and 3.x, so one program works against either. The
+provider reads the server version at run time and uses it only to warn when you set a field the server has
+deprecated, for example `ModelVersion.stage` on a 3.x server. An end-to-end suite runs every week against the
+latest patch of each MLflow minor version from 2.9 onward.
 
 ## Importing existing resources
 
-Every resource supports `pulumi import`, so you can bring an already-existing MLflow estate under management. See
-the **Import** section on each resource's page (for example, `pulumi import mlflow:registry:RegisteredModel fraud fraud-detector`).
+Every resource supports `pulumi import`, so an MLflow server that is already in use can be brought under management
+without re-creating anything:
+
+```bash
+pulumi import mlflow:registry:RegisteredModel fraud fraud-detector
+pulumi import mlflow:registry:RegisteredModelAlias fraud-champion fraud-detector/champion
+```
+
+The **Import** section of each resource's page gives its ID format.
+
+## Guides
+
+- [Promote a model with aliases](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/promote-model-with-aliases.md) — blue/green model rollouts with `champion` and `challenger` aliases.
+- [Register a model from an existing experiment](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/register-model-from-existing-experiment.md) — look an experiment up with a function and build the registry entry around it.
+- [Tag a model you don't own](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/tag-existing-registry-entities.md) — attach one governance tag, such as the serving host, to a model owned elsewhere.
+- [Set up access control](https://github.com/Baubap/pulumi-mlflow/blob/main/docs/how-to/access-control.md) — manage users and per-experiment and per-model permissions.

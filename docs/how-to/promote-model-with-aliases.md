@@ -1,4 +1,9 @@
-# Promote a model with aliases
+---
+title: Promote a model with aliases
+meta_desc: Roll out a new MLflow model version with the Pulumi MLflow provider by repointing champion and challenger aliases.
+layout: package
+weight: 1
+---
 
 MLflow model-version **stages** (`Staging`, `Production`) are deprecated in MLflow 3. The recommended way to drive
 deployments is with **aliases** — mutable, named pointers from a registered model to a specific version. This guide
@@ -57,6 +62,13 @@ To **promote** the challenger, change the `champion` alias to point at `v2` and 
 Because the alias name (`champion`) is unchanged and only `version` changes, Pulumi repoints it in place — no
 resource is recreated. Your serving layer, which resolves `models:/fraud-detector@champion`, immediately picks up
 the new version.
+
+## When someone moves the alias by hand
+
+An alias can also be changed from the MLflow UI or by a deployment script. `pulumi refresh` picks that up: a repointed
+alias shows as a `version` difference, and an alias that was deleted is dropped from the state, so the next
+`pulumi up` puts it back as the program declares. To let another tool own where an alias points, add `version` to
+the resource's [`ignoreChanges`](https://www.pulumi.com/docs/iac/concepts/options/ignorechanges/) option.
 
 ## Read the current champion
 

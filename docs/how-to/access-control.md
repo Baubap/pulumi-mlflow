@@ -1,4 +1,9 @@
-# Set up access control
+---
+title: Set up access control
+meta_desc: Manage MLflow users and per-experiment and per-model permissions with the Pulumi MLflow provider.
+layout: package
+weight: 4
+---
 
 The `auth` module manages MLflow's built-in authentication: users and per-experiment / per-registered-model
 permissions. These resources talk to the MLflow auth REST API, which only exists when the tracking server runs
@@ -13,12 +18,23 @@ mlflow server --app-name basic-auth \
 ```
 
 If the auth endpoints are not available, the `auth` resources return an error telling you to enable
-`mlflow.server.auth`.
+`mlflow.server.auth`. The provider itself must connect as a user allowed to manage users and permissions, usually
+an admin:
+
+```bash
+pulumi config set mlflow:username admin
+pulumi config set --secret mlflow:password <admin-password>
+pulumi config set --secret alicePassword <password-for-alice>
+```
 
 ## Manage users and permissions
 
 ```typescript
+import * as pulumi from "@pulumi/pulumi";
 import * as mlflow from "@baubap/mlflow";
+
+const config = new pulumi.Config();
+const experiment = new mlflow.Experiment("fraud-detection", { name: "fraud-detection" });
 
 // A user. The password is write-only and stored as a Pulumi secret.
 const alice = new mlflow.auth.User("alice", {
@@ -46,6 +62,7 @@ import pulumi
 import baubap_mlflow as mlflow
 
 config = pulumi.Config()
+experiment = mlflow.Experiment("fraud-detection", name="fraud-detection")
 
 alice = mlflow.auth.User("alice",
     username="alice",

@@ -22,14 +22,14 @@ VERSION_GENERIC   = $(shell pulumictl convert-version --language generic --versi
 
 # MLflow integration test settings (see mlflow-up / test_matrix).
 MLFLOW_IMAGE ?= ghcr.io/mlflow/mlflow
-MLFLOW_TAG   ?= v3.1.0
+MLFLOW_TAG   ?= v3.18.1
 MLFLOW_PORT  ?= 5000
 export MLFLOW_TRACKING_URI ?= http://localhost:$(MLFLOW_PORT)
 # Server config for the ephemeral container — override to test other backends
 # (e.g. MLFLOW_SERVER_ARGS="--backend-store-uri postgresql://...").
 MLFLOW_SERVER_ARGS ?= --backend-store-uri sqlite:////tmp/mlflow.db --artifacts-destination /tmp/artifacts
 # Versions swept by `test_matrix`.
-MLFLOW_TAGS  ?= v2.16.2 v3.1.0
+MLFLOW_TAGS  ?= v2.22.4 v3.18.1
 
 export PULUMI_IGNORE_AMBIENT_PLUGINS = true
 

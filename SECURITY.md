@@ -7,7 +7,7 @@
 Report them privately via GitHub's
 [private vulnerability reporting](https://github.com/Baubap/pulumi-mlflow/security/advisories/new) (the
 **"Report a vulnerability"** button on the repository's Security tab). If you can't use that, email
-`security@baubap.com` with the details.
+`platform@baubap.com` and `juan.rojas@baubap.com` with the details.
 
 Please include:
 

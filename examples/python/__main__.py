@@ -7,7 +7,7 @@ import pulumi_mlflow as mlflow
 experiment = mlflow.Experiment(
     "demo",
     name="fraud-detection",
-    tags={"team": "foundations", "env": "dev"},
+    tags={"team": "ml-platform", "env": "dev"},
 )
 
 # A registered model in the model registry.
@@ -15,7 +15,7 @@ model = mlflow.registry.RegisteredModel(
     "fraud",
     name="fraud-detector",
     description="Gradient-boosted fraud model",
-    tags={"owner": "foundations"},
+    tags={"owner": "ml-platform"},
 )
 
 # A concrete version of that model.

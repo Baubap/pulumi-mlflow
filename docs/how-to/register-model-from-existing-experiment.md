@@ -1,4 +1,9 @@
-# Register a model from an existing experiment
+---
+title: Register a model from an existing experiment
+meta_desc: Look up an existing MLflow experiment with the Pulumi MLflow provider and build the registered model, version and alias around it.
+layout: package
+weight: 2
+---
 
 A data scientist — or a training job — has already created an experiment, and now you want to codify the registry
 entry that goes with it: a registered model, its first version, and a `champion` alias, linked back to that
@@ -126,7 +131,7 @@ pulumi import mlflow:index:Experiment fraud-detection <experiment-id>
 ```typescript
 const experiment = new mlflow.Experiment("fraud-detection", {
     name: "fraud-detection",
-    tags: { team: "foundations" },
+    tags: { team: "ml-platform" },
 });
 
 const model = new mlflow.registry.RegisteredModel("fraud", {

@@ -28,7 +28,7 @@ provider/
   provider.go # infer.NewProviderBuilder(): metadata + aggregates modules
   modules.go  # wires tracking/registry/auth Resources()+Functions() together
   cmd/pulumi-resource-mlflow/  # main.go + committed schema.json
-docs/         # _index.md, installation-configuration.md, how-to/, logo.svg
+docs/         # _index.md (Registry overview page), how-to/ (Registry guides), logo.svg
 examples/     # python/ + typescript/ example programs
 sdk/          # generated SDKs (nodejs, python, go) — regenerated, do not hand-edit
 .github/workflows/  # build.yml (PR), integration.yml (e2e matrix), release.yml (tag)
@@ -126,8 +126,11 @@ a `## Import` section in the description string.
 > helper funcs that add fences (`auth/descriptions.go`), or the `md()` sentinel that turns `§` into a backtick
 > (`registry/docs.go`).
 
-Overview and install pages live in `docs/_index.md` and `docs/installation-configuration.md` (with YAML
-front-matter). How-to guides go in `docs/how-to/`.
+The Pulumi Registry overview page is `docs/_index.md`. It must start with YAML front matter and keep the sections
+the Registry requires (Installation, Example Usage, Configuration) — see
+[docs/registry-submission.md](docs/registry-submission.md). How-to guides go in `docs/how-to/`. They are copied into
+the Registry's Guides section as they are, so each starts with front matter (`title`, `meta_desc`, `layout: package`,
+`weight`) and has no `#` heading. The README is also the npm and PyPI package page: keep its links absolute.
 
 ## Testing
 
