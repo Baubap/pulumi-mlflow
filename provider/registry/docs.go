@@ -17,6 +17,8 @@ var registeredModelDesc = md(`Manages a model in the [MLflow Model Registry](htt
 
 The model §name§ is the resource identity; changing it replaces the resource. Only §description§ and §tags§ are updated in place.
 
+> **Deleting a registered model deletes everything under it** — every version, alias and tag, including ones Pulumi does not manage. Renaming the model in your program is a replacement, so it deletes the old model and its versions too. Set the §protect§ resource option on models that must outlive a mistake.
+
 REST endpoints: §/api/2.0/mlflow/registered-models/{create,get,update,delete,set-tag,delete-tag}§ — see the [MLflow REST API](https://mlflow.org/docs/latest/api_reference/rest-api.html#create-registeredmodel).
 
 {{% examples %}}
@@ -30,7 +32,7 @@ import * as mlflow from "@baubap/mlflow";
 const model = new mlflow.registry.RegisteredModel("fraud", {
     name: "fraud-detector",
     description: "Gradient-boosted fraud model",
-    tags: { owner: "foundations" },
+    tags: { owner: "ml-platform" },
 });
 §§§
 {{% /choosable %}}
@@ -41,7 +43,7 @@ import baubap_mlflow as mlflow
 model = mlflow.registry.RegisteredModel("fraud",
     name="fraud-detector",
     description="Gradient-boosted fraud model",
-    tags={"owner": "foundations"})
+    tags={"owner": "ml-platform"})
 §§§
 {{% /choosable %}}
 {{% choosable language go %}}
@@ -49,7 +51,7 @@ model = mlflow.registry.RegisteredModel("fraud",
 model, err := registry.NewRegisteredModel(ctx, "fraud", &registry.RegisteredModelArgs{
     Name:        pulumi.String("fraud-detector"),
     Description: pulumi.String("Gradient-boosted fraud model"),
-    Tags:        pulumi.StringMap{"owner": pulumi.String("foundations")},
+    Tags:        pulumi.StringMap{"owner": pulumi.String("ml-platform")},
 })
 §§§
 {{% /choosable %}}

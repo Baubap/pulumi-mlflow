@@ -89,7 +89,7 @@ func (RegisteredModelAlias) Read(
 		ModelVersion modelVersionDTO `json:"model_version"`
 	}
 	if err := api.Do(ctx, http.MethodGet, "registered-models/alias", q, nil, &resp); err != nil {
-		if errors.Is(err, client.ErrNotFound) {
+		if aliasGone(err) {
 			return infer.ReadResponse[RegisteredModelAliasArgs, RegisteredModelAliasState]{}, nil
 		}
 		return infer.ReadResponse[RegisteredModelAliasArgs, RegisteredModelAliasState]{}, err
@@ -100,6 +100,21 @@ func (RegisteredModelAlias) Read(
 		Inputs: in,
 		State:  RegisteredModelAliasState{RegisteredModelAliasArgs: in},
 	}, nil
+}
+
+// aliasGone reports whether err means the alias no longer exists. MLflow keeps
+// RESOURCE_DOES_NOT_EXIST for a missing registered model; a missing alias on an
+// existing model comes back as INVALID_PARAMETER_VALUE ("Registered model alias
+// <alias> not found."), the same code it uses for a malformed alias name, so
+// the message is what tells the two apart.
+func aliasGone(err error) bool {
+	if errors.Is(err, client.ErrNotFound) {
+		return true
+	}
+	var apiErr *client.APIError
+	return errors.As(err, &apiErr) &&
+		apiErr.ErrorCode == "INVALID_PARAMETER_VALUE" &&
+		strings.Contains(apiErr.Message, "not found")
 }
 
 // Update re-points the alias to a new version.

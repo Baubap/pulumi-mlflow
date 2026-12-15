@@ -141,8 +141,10 @@ func (ExperimentPermission) Delete(
 	ctx context.Context, req infer.DeleteRequest[ExperimentPermissionState],
 ) (infer.DeleteResponse, error) {
 	api := infer.GetConfig[client.Config](ctx).Client()
+	// Query string for MLflow 3.x, JSON body for the 2.x auth app (see User.Delete).
 	q := url.Values{"experiment_id": {req.State.ExperimentId}, "username": {req.State.Username}}
-	if err := api.Do(ctx, http.MethodDelete, "experiments/permissions/delete", q, nil, nil); err != nil &&
+	body := map[string]any{"experiment_id": req.State.ExperimentId, "username": req.State.Username}
+	if err := api.Do(ctx, http.MethodDelete, "experiments/permissions/delete", q, body, nil); err != nil &&
 		!errors.Is(err, client.ErrNotFound) {
 		return infer.DeleteResponse{}, err
 	}

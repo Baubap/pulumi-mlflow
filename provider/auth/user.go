@@ -169,8 +169,11 @@ func (User) Delete(
 	ctx context.Context, req infer.DeleteRequest[UserState],
 ) (infer.DeleteResponse, error) {
 	api := infer.GetConfig[client.Config](ctx).Client()
+	// The query string is what MLflow 3.x reads; the 2.x auth app only reads a
+	// JSON body on DELETE and answers 415 without one, so send both.
 	q := url.Values{"username": {req.State.Username}}
-	if err := api.Do(ctx, http.MethodDelete, "users/delete", q, nil, nil); err != nil && !errors.Is(err, client.ErrNotFound) {
+	body := map[string]any{"username": req.State.Username}
+	if err := api.Do(ctx, http.MethodDelete, "users/delete", q, body, nil); err != nil && !errors.Is(err, client.ErrNotFound) {
 		return infer.DeleteResponse{}, err
 	}
 	return infer.DeleteResponse{}, nil

@@ -2,6 +2,7 @@ package tracking
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 
@@ -99,7 +100,7 @@ type SearchExperiments struct{}
 type SearchExperimentsArgs struct {
 	// MLflow filter expression, e.g. `tags.team = "ml"`. Empty returns all.
 	Filter *string `pulumi:"filter,optional"`
-	// Maximum number of experiments to return.
+	// Maximum number of experiments to return. Unset returns every match.
 	MaxResults *int `pulumi:"maxResults,optional"`
 }
 
@@ -115,6 +116,9 @@ func (g *SearchExperiments) Annotate(a infer.Annotator) {
 	a.Describe(g, searchExperimentsDesc)
 }
 
+// searchPageSize is how many experiments one experiments/search call asks for.
+const searchPageSize = 1000
+
 // Invoke runs the experiment search.
 func (SearchExperiments) Invoke(
 	ctx context.Context, req infer.FunctionRequest[SearchExperimentsArgs],
@@ -124,18 +128,37 @@ func (SearchExperiments) Invoke(
 	if req.Input.Filter != nil && *req.Input.Filter != "" {
 		body["filter"] = *req.Input.Filter
 	}
+	// MLflow requires max_results on this endpoint (a missing value is read as
+	// 0 and rejected), so the provider always sends one and follows the page
+	// tokens: every match when maxResults is unset, at most maxResults otherwise.
+	limit := 0 // 0: no limit
 	if req.Input.MaxResults != nil {
-		body["max_results"] = *req.Input.MaxResults
+		if limit = *req.Input.MaxResults; limit < 1 {
+			return infer.FunctionResponse[SearchExperimentsResult]{},
+				fmt.Errorf("maxResults must be a positive integer, got %d", limit)
+		}
 	}
-	var resp struct {
-		Experiments []experimentDTO `json:"experiments"`
-	}
-	if err := cl.Do(ctx, http.MethodPost, "experiments/search", nil, body, &resp); err != nil {
-		return infer.FunctionResponse[SearchExperimentsResult]{}, err
-	}
-	out := SearchExperimentsResult{Experiments: make([]ExperimentResult, 0, len(resp.Experiments))}
-	for i := range resp.Experiments {
-		out.Experiments = append(out.Experiments, resultFromDTO(&resp.Experiments[i]))
+	out := SearchExperimentsResult{Experiments: []ExperimentResult{}}
+	for limit == 0 || len(out.Experiments) < limit {
+		page := searchPageSize
+		if limit > 0 && limit-len(out.Experiments) < page {
+			page = limit - len(out.Experiments)
+		}
+		body["max_results"] = page
+		var resp struct {
+			Experiments   []experimentDTO `json:"experiments"`
+			NextPageToken string          `json:"next_page_token"`
+		}
+		if err := cl.Do(ctx, http.MethodPost, "experiments/search", nil, body, &resp); err != nil {
+			return infer.FunctionResponse[SearchExperimentsResult]{}, err
+		}
+		for i := range resp.Experiments {
+			out.Experiments = append(out.Experiments, resultFromDTO(&resp.Experiments[i]))
+		}
+		if resp.NextPageToken == "" {
+			break
+		}
+		body["page_token"] = resp.NextPageToken
 	}
 	return infer.FunctionResponse[SearchExperimentsResult]{Output: out}, nil
 }

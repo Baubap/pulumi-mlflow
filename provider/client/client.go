@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Baubap/pulumi-mlflow/provider/version"
 )
 
 // apiPrefix is the stable MLflow REST API version prefix. It is "2.0" for both
@@ -32,6 +34,17 @@ type Client struct {
 	versionMu   sync.Mutex
 	version     string
 	versionDone bool // set once a definitive answer was obtained; only transient failures are retried
+}
+
+// UserAgent identifies this provider and its version to the MLflow server (and
+// to any proxy or gateway in front of it), e.g. "pulumi-mlflow/0.3.0". A build
+// without an injected version reports "pulumi-mlflow/dev".
+func UserAgent() string {
+	v := strings.TrimPrefix(strings.TrimSpace(version.Version), "v")
+	if v == "" {
+		v = "dev"
+	}
+	return "pulumi-mlflow/" + v
 }
 
 func newHTTPClient(insecure bool) *http.Client {
@@ -90,7 +103,7 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	c.authenticate(req)
+	c.prepare(req)
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -113,7 +126,10 @@ func (c *Client) Do(ctx context.Context, method, path string, query url.Values, 
 	return nil
 }
 
-func (c *Client) authenticate(req *http.Request) {
+// prepare sets the headers every request carries: the provider's User-Agent
+// and the configured credentials.
+func (c *Client) prepare(req *http.Request) {
+	req.Header.Set("User-Agent", UserAgent())
 	switch {
 	case c.token != "":
 		req.Header.Set("Authorization", "Bearer "+c.token)
@@ -157,7 +173,7 @@ func (c *Client) ServerVersion(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	c.authenticate(req)
+	c.prepare(req)
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		// Transient: the call didn't complete. Don't cache — retry next time.

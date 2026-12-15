@@ -87,6 +87,8 @@ class RegisteredModel(pulumi.CustomResource):
 
         The model `name` is the resource identity; changing it replaces the resource. Only `description` and `tags` are updated in place.
 
+        > **Deleting a registered model deletes everything under it** — every version, alias and tag, including ones Pulumi does not manage. Renaming the model in your program is a replacement, so it deletes the old model and its versions too. Set the `protect` resource option on models that must outlive a mistake.
+
         REST endpoints: `/api/2.0/mlflow/registered-models/{create,get,update,delete,set-tag,delete-tag}` — see the [MLflow REST API](https://mlflow.org/docs/latest/api_reference/rest-api.html#create-registeredmodel).
 
         ## Example Usage
@@ -116,6 +118,8 @@ class RegisteredModel(pulumi.CustomResource):
         Manages a model in the [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/) — a named container that groups the versions of a model.
 
         The model `name` is the resource identity; changing it replaces the resource. Only `description` and `tags` are updated in place.
+
+        > **Deleting a registered model deletes everything under it** — every version, alias and tag, including ones Pulumi does not manage. Renaming the model in your program is a replacement, so it deletes the old model and its versions too. Set the `protect` resource option on models that must outlive a mistake.
 
         REST endpoints: `/api/2.0/mlflow/registered-models/{create,get,update,delete,set-tag,delete-tag}` — see the [MLflow REST API](https://mlflow.org/docs/latest/api_reference/rest-api.html#create-registeredmodel).
 
