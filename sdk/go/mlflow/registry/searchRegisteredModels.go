@@ -36,12 +36,8 @@ type SearchRegisteredModelsResult struct {
 }
 
 func SearchRegisteredModelsOutput(ctx *pulumi.Context, args SearchRegisteredModelsOutputArgs, opts ...pulumi.InvokeOption) SearchRegisteredModelsResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (SearchRegisteredModelsResultOutput, error) {
-			args := v.(SearchRegisteredModelsArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:registry:searchRegisteredModels", args, SearchRegisteredModelsResultOutput{}, options).(SearchRegisteredModelsResultOutput), nil
-		}).(SearchRegisteredModelsResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:registry:searchRegisteredModels", args, SearchRegisteredModelsResultOutput{}, options).(SearchRegisteredModelsResultOutput)
 }
 
 type SearchRegisteredModelsOutputArgs struct {

@@ -35,12 +35,8 @@ type SearchExperimentsResult struct {
 }
 
 func SearchExperimentsOutput(ctx *pulumi.Context, args SearchExperimentsOutputArgs, opts ...pulumi.InvokeOption) SearchExperimentsResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (SearchExperimentsResultOutput, error) {
-			args := v.(SearchExperimentsArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:index:searchExperiments", args, SearchExperimentsResultOutput{}, options).(SearchExperimentsResultOutput), nil
-		}).(SearchExperimentsResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:index:searchExperiments", args, SearchExperimentsResultOutput{}, options).(SearchExperimentsResultOutput)
 }
 
 type SearchExperimentsOutputArgs struct {

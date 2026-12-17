@@ -36,12 +36,8 @@ type GetLatestVersionsResult struct {
 }
 
 func GetLatestVersionsOutput(ctx *pulumi.Context, args GetLatestVersionsOutputArgs, opts ...pulumi.InvokeOption) GetLatestVersionsResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (GetLatestVersionsResultOutput, error) {
-			args := v.(GetLatestVersionsArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:registry:getLatestVersions", args, GetLatestVersionsResultOutput{}, options).(GetLatestVersionsResultOutput), nil
-		}).(GetLatestVersionsResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:registry:getLatestVersions", args, GetLatestVersionsResultOutput{}, options).(GetLatestVersionsResultOutput)
 }
 
 type GetLatestVersionsOutputArgs struct {

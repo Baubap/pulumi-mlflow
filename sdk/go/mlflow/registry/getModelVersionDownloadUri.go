@@ -36,12 +36,8 @@ type GetModelVersionDownloadUriResult struct {
 }
 
 func GetModelVersionDownloadUriOutput(ctx *pulumi.Context, args GetModelVersionDownloadUriOutputArgs, opts ...pulumi.InvokeOption) GetModelVersionDownloadUriResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (GetModelVersionDownloadUriResultOutput, error) {
-			args := v.(GetModelVersionDownloadUriArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:registry:getModelVersionDownloadUri", args, GetModelVersionDownloadUriResultOutput{}, options).(GetModelVersionDownloadUriResultOutput), nil
-		}).(GetModelVersionDownloadUriResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:registry:getModelVersionDownloadUri", args, GetModelVersionDownloadUriResultOutput{}, options).(GetModelVersionDownloadUriResultOutput)
 }
 
 type GetModelVersionDownloadUriOutputArgs struct {
