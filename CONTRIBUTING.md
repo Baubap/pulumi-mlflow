@@ -169,6 +169,10 @@ the Registry's Guides section as they are, so each starts with front matter (`ti
   handled at runtime, never encoded in the tag.
 - Tagging `vX.Y.Z` (non-prerelease) triggers `release.yml`: GoReleaser builds the plugin + GitHub Release, then the
   SDKs publish to npm/PyPI and the Go module tag. Pre-release tags (`vX.Y.Z-*`) are excluded.
+- The SDKs committed under `sdk/` carry the placeholder version `0.0.0`. Every published SDK is generated again at
+  the release version: npm and PyPI from the build, and Go as a commit the release tags `sdk/go/mlflow/vX.Y.Z`.
+  Use a tagged version of the Go module, not `@main`.
+- Before tagging, set the release version in the HCL tab of `docs/_index.md`. The release fails early if it is not.
 - Breaking schema changes are surfaced by `pulumi/schema-tools` in CI and require a MAJOR bump (once past `v1.0.0`).
 
 ## Pull requests

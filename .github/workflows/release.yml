@@ -32,6 +32,15 @@ jobs:
       - uses: jaxxstorm/action-install-gh-release@v3.0.0
         with:
           repo: pulumi/pulumictl
+      # The Pulumi Registry publishes docs/_index.md from the tag, and its HCL
+      # tab pins an exact version. Fail here, before anything is published.
+      - name: Check docs/_index.md pins this release
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          if ! grep -q "version = \"$want\"" docs/_index.md; then
+            echo "::error::docs/_index.md does not pin version $want in its HCL tab; update it and tag again"
+            exit 1
+          fi
       - name: Build provider + schema
         run: make provider generate_schema
       - name: Package provider binary
@@ -197,14 +206,29 @@ jobs:
       - uses: jaxxstorm/action-install-gh-release@v3.0.0
         with:
           repo: pulumi/pulumictl
-      - name: Tag the Go SDK submodule
-        # The Go SDK is committed at sdk/go/mlflow (module
-        # github.com/Baubap/pulumi-mlflow/sdk/go/mlflow). Go resolves a module in a
-        # subdirectory via a `<subdir>/vX.Y.Z` tag, so publish it by tagging the
-        # release commit as sdk/go/mlflow/vX.Y.Z.
+      # Go users consume the SDK straight from this repository, at the tag
+      # sdk/go/mlflow/vX.Y.Z. The copy committed on main is generated with the
+      # placeholder version 0.0.0, and a program built on it asks for the plugin
+      # v0.0.0, which does not exist. So generate it again at the release
+      # version and publish that: the action commits it on top of the release
+      # commit and tags the result sdk/go/mlflow/vX.Y.Z.
+      - name: Generate the Go SDK at the release version
+        run: make generate_go
+      - name: Check the Go SDK carries the release version
         run: |
-          TAG="sdk/go/mlflow/v${PROVIDER_VERSION}"
-          git tag "$TAG" "$GITHUB_SHA"
-          git push origin "$TAG"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          want="${GITHUB_REF_NAME#v}"
+          got="$(jq -r .version sdk/go/mlflow/pulumi-plugin.json)"
+          if [ "$got" != "$want" ]; then
+            echo "::error::sdk/go/mlflow/pulumi-plugin.json has version $got, expected $want"
+            exit 1
+          fi
+          grep -q "semver.MustParse(\"$want\")" sdk/go/mlflow/internal/pulumiUtilities.go
+      - name: Publish the Go SDK (sdk/go/mlflow/vX.Y.Z)
+        uses: pulumi/publish-go-sdk-action@v1
+        with:
+          repository: ${{ github.repository }}
+          base-ref: ${{ github.sha }}
+          source: sdk/go/mlflow
+          path: sdk/go/mlflow
+          version: ${{ steps.version.outputs.version }}
+          additive: false
