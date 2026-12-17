@@ -36,12 +36,8 @@ type LookupExperimentPermissionResult struct {
 }
 
 func LookupExperimentPermissionOutput(ctx *pulumi.Context, args LookupExperimentPermissionOutputArgs, opts ...pulumi.InvokeOption) LookupExperimentPermissionResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (LookupExperimentPermissionResultOutput, error) {
-			args := v.(LookupExperimentPermissionArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:auth:getExperimentPermission", args, LookupExperimentPermissionResultOutput{}, options).(LookupExperimentPermissionResultOutput), nil
-		}).(LookupExperimentPermissionResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:auth:getExperimentPermission", args, LookupExperimentPermissionResultOutput{}, options).(LookupExperimentPermissionResultOutput)
 }
 
 type LookupExperimentPermissionOutputArgs struct {

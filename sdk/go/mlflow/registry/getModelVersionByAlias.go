@@ -44,12 +44,8 @@ type GetModelVersionByAliasResult struct {
 }
 
 func GetModelVersionByAliasOutput(ctx *pulumi.Context, args GetModelVersionByAliasOutputArgs, opts ...pulumi.InvokeOption) GetModelVersionByAliasResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (GetModelVersionByAliasResultOutput, error) {
-			args := v.(GetModelVersionByAliasArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:registry:getModelVersionByAlias", args, GetModelVersionByAliasResultOutput{}, options).(GetModelVersionByAliasResultOutput), nil
-		}).(GetModelVersionByAliasResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:registry:getModelVersionByAlias", args, GetModelVersionByAliasResultOutput{}, options).(GetModelVersionByAliasResultOutput)
 }
 
 type GetModelVersionByAliasOutputArgs struct {

@@ -36,12 +36,8 @@ type SearchModelVersionsResult struct {
 }
 
 func SearchModelVersionsOutput(ctx *pulumi.Context, args SearchModelVersionsOutputArgs, opts ...pulumi.InvokeOption) SearchModelVersionsResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (SearchModelVersionsResultOutput, error) {
-			args := v.(SearchModelVersionsArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:registry:searchModelVersions", args, SearchModelVersionsResultOutput{}, options).(SearchModelVersionsResultOutput), nil
-		}).(SearchModelVersionsResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:registry:searchModelVersions", args, SearchModelVersionsResultOutput{}, options).(SearchModelVersionsResultOutput)
 }
 
 type SearchModelVersionsOutputArgs struct {

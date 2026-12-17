@@ -37,12 +37,8 @@ type GetExperimentByNameResult struct {
 }
 
 func GetExperimentByNameOutput(ctx *pulumi.Context, args GetExperimentByNameOutputArgs, opts ...pulumi.InvokeOption) GetExperimentByNameResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (GetExperimentByNameResultOutput, error) {
-			args := v.(GetExperimentByNameArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:index:getExperimentByName", args, GetExperimentByNameResultOutput{}, options).(GetExperimentByNameResultOutput), nil
-		}).(GetExperimentByNameResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:index:getExperimentByName", args, GetExperimentByNameResultOutput{}, options).(GetExperimentByNameResultOutput)
 }
 
 type GetExperimentByNameOutputArgs struct {

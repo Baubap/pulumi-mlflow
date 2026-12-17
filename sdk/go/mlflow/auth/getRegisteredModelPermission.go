@@ -36,12 +36,8 @@ type LookupRegisteredModelPermissionResult struct {
 }
 
 func LookupRegisteredModelPermissionOutput(ctx *pulumi.Context, args LookupRegisteredModelPermissionOutputArgs, opts ...pulumi.InvokeOption) LookupRegisteredModelPermissionResultOutput {
-	return pulumi.ToOutputWithContext(ctx.Context(), args).
-		ApplyT(func(v interface{}) (LookupRegisteredModelPermissionResultOutput, error) {
-			args := v.(LookupRegisteredModelPermissionArgs)
-			options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
-			return ctx.InvokeOutput("mlflow:auth:getRegisteredModelPermission", args, LookupRegisteredModelPermissionResultOutput{}, options).(LookupRegisteredModelPermissionResultOutput), nil
-		}).(LookupRegisteredModelPermissionResultOutput)
+	options := pulumi.InvokeOutputOptions{InvokeOptions: internal.PkgInvokeDefaultOpts(opts)}
+	return ctx.InvokeOutput("mlflow:auth:getRegisteredModelPermission", args, LookupRegisteredModelPermissionResultOutput{}, options).(LookupRegisteredModelPermissionResultOutput)
 }
 
 type LookupRegisteredModelPermissionOutputArgs struct {
