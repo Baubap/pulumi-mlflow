@@ -31,6 +31,30 @@ func Provider() p.Provider {
 		WithKeywords("mlflow", "mlops", "machine-learning", "model-registry",
 			"category/infrastructure", "kind/native").
 		WithNamespace("baubap").
+		// The namespace above already makes the SDKs @baubap/mlflow and
+		// baubap_mlflow. The names are also spelled out here because tools that
+		// read the schema without applying the namespace, the Pulumi Registry's
+		// package checks among them, otherwise assume pulumi_mlflow and
+		// @pulumi/mlflow. WithLanguageMap replaces the builder's defaults, so
+		// they are repeated.
+		WithLanguageMap(map[string]any{
+			"nodejs": map[string]any{
+				"packageName":          "@baubap/mlflow",
+				"respectSchemaVersion": true,
+			},
+			"python": map[string]any{
+				"packageName":          "baubap_mlflow",
+				"respectSchemaVersion": true,
+				"pyproject":            map[string]any{"enabled": true},
+			},
+			"go": map[string]any{
+				"generateResourceContainerTypes": true,
+				"respectSchemaVersion":           true,
+			},
+			"csharp": map[string]any{
+				"respectSchemaVersion": true,
+			},
+		}).
 		WithGoImportPath("github.com/Baubap/pulumi-mlflow/sdk/go/mlflow").
 		WithConfig(infer.Config(&client.Config{})).
 		WithModuleMap(map[tokens.ModuleName]tokens.ModuleName{

@@ -74,9 +74,14 @@ sdk/python: $(SCHEMA_FILE)
 sdk/go: $(SCHEMA_FILE)
 	rm -rf $@
 	$(PULUMI) package gen-sdk --language go $(SCHEMA_FILE) --version "${VERSION_GENERIC}"
+	@# `go mod init` writes the version of the toolchain that runs it, which would
+	@# make every user of the SDK need that exact patch release. Start low and let
+	@# `go mod tidy` raise it to what the dependencies really need.
 	cd ${PACKDIR}/go/${PACK} && \
 		{ test -f go.mod || go mod init ${PROJECT}/${PACKDIR}/go/${PACK}; } && \
-		go mod tidy
+		go mod edit -go=1.21 -toolchain=none && \
+		go mod tidy && \
+		go mod edit -toolchain=none
 
 NPM_DESC := A Pulumi provider to manage MLflow (2.x and 3.x) experiments, model registry and access control via the MLflow REST API.
 

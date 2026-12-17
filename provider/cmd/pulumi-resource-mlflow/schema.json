@@ -27,9 +27,11 @@
       "respectSchemaVersion": true
     },
     "nodejs": {
+      "packageName": "@baubap/mlflow",
       "respectSchemaVersion": true
     },
     "python": {
+      "packageName": "baubap_mlflow",
       "pyproject": {
         "enabled": true
       },
