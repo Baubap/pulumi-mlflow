@@ -160,7 +160,7 @@ func TestExperimentLifecycle(t *testing.T) {
 			Create: integration.Operation{
 				Inputs: propMap(map[string]any{
 					"name": name,
-					"tags": map[string]any{"team": "foundations"},
+					"tags": map[string]any{"team": "ml-platform"},
 				}),
 				Hook: func(_, output property.Map) {
 					assert.NotEmpty(t, output.Get("experimentId").AsString())
@@ -170,7 +170,7 @@ func TestExperimentLifecycle(t *testing.T) {
 			Updates: []integration.Operation{{
 				Inputs: propMap(map[string]any{
 					"name": name + "-renamed",
-					"tags": map[string]any{"team": "foundations", "env": "e2e"},
+					"tags": map[string]any{"team": "ml-platform", "env": "e2e"},
 				}),
 				Hook: func(_, output property.Map) {
 					assert.Equal(t, name+"-renamed", output.Get("name").AsString())
@@ -191,7 +191,7 @@ func TestRegisteredModelLifecycle(t *testing.T) {
 				Inputs: propMap(map[string]any{
 					"name":        name,
 					"description": "first",
-					"tags":        map[string]any{"owner": "foundations"},
+					"tags":        map[string]any{"owner": "ml-platform"},
 				}),
 				Hook: func(_, output property.Map) {
 					assert.Equal(t, name, output.Get("name").AsString())
@@ -202,7 +202,7 @@ func TestRegisteredModelLifecycle(t *testing.T) {
 				Inputs: propMap(map[string]any{
 					"name":        name,
 					"description": "second",
-					"tags":        map[string]any{"owner": "foundations", "env": "e2e"},
+					"tags":        map[string]any{"owner": "ml-platform", "env": "e2e"},
 				}),
 				Hook: func(_, output property.Map) {
 					assert.Equal(t, "second", output.Get("description").AsString())
@@ -267,5 +267,181 @@ func TestRegisteredModelAlias(t *testing.T) {
 				},
 			}},
 		}.Run(t, server)
+	})
+}
+
+// TestRegisteredModelAliasDeletedOutOfBand: an alias removed outside Pulumi
+// (the UI, a deployment pipeline) must read back as gone, so `pulumi refresh`
+// drops it from state and the next `pulumi up` re-creates it. MLflow answers a
+// missing alias with INVALID_PARAMETER_VALUE rather than RESOURCE_DOES_NOT_EXIST.
+func TestRegisteredModelAliasDeletedOutOfBand(t *testing.T) {
+	forEachServer(t, func(t *testing.T, uri string) {
+		server := newE2EServer(t, uri)
+		c := newE2EClient(t, uri)
+		ctx := context.Background()
+		model := uniq("alias-gone")
+		createModel(t, c, model)
+		require.NoError(t, c.Do(ctx, "POST", "model-versions/create", nil,
+			map[string]any{"name": model, "source": "s3://pulumi-e2e/alias"}, nil))
+
+		urn := presource.NewURN("e2e", "e2e", "", "mlflow:registry:RegisteredModelAlias", "champion")
+		state := propMap(map[string]any{"modelName": model, "alias": "champion", "version": "1"})
+		created, err := server.Create(p.CreateRequest{Urn: urn, Properties: state})
+		require.NoError(t, err)
+
+		present, err := server.Read(p.ReadRequest{ID: created.ID, Urn: urn, Properties: state})
+		require.NoError(t, err)
+		require.Equal(t, created.ID, present.ID, "an existing alias must read back")
+
+		require.NoError(t, c.Do(ctx, "DELETE", "registered-models/alias",
+			url.Values{"name": {model}, "alias": {"champion"}},
+			map[string]any{"name": model, "alias": "champion"}, nil))
+
+		gone, err := server.Read(p.ReadRequest{ID: created.ID, Urn: urn, Properties: state})
+		require.NoError(t, err, "a refresh after an out-of-band delete must not fail")
+		assert.Empty(t, gone.ID, "the alias must be reported as deleted")
+	})
+}
+
+// TestExperimentDeletedOutOfBand: MLflow soft-deletes experiments, so a deleted
+// one is still returned by experiments/get (lifecycle_stage "deleted"). A
+// refresh must report it as gone rather than keep a resource every later write
+// would fail on.
+func TestExperimentDeletedOutOfBand(t *testing.T) {
+	forEachServer(t, func(t *testing.T, uri string) {
+		server := newE2EServer(t, uri)
+		c := newE2EClient(t, uri)
+		ctx := context.Background()
+
+		urn := presource.NewURN("e2e", "e2e", "", "mlflow:index:Experiment", "exp")
+		inputs := propMap(map[string]any{"name": uniq("exp-gone")})
+		created, err := server.Create(p.CreateRequest{Urn: urn, Properties: inputs})
+		require.NoError(t, err)
+
+		present, err := server.Read(p.ReadRequest{ID: created.ID, Urn: urn, Properties: created.Properties, Inputs: inputs})
+		require.NoError(t, err)
+		require.Equal(t, created.ID, present.ID, "an active experiment must read back")
+
+		require.NoError(t, c.Do(ctx, "POST", "experiments/delete", nil,
+			map[string]any{"experiment_id": created.ID}, nil))
+
+		gone, err := server.Read(p.ReadRequest{ID: created.ID, Urn: urn, Properties: created.Properties, Inputs: inputs})
+		require.NoError(t, err)
+		assert.Empty(t, gone.ID, "a soft-deleted experiment must be reported as deleted")
+	})
+}
+
+// TestSearchExperimentsWithoutMaxResults: experiments/search rejects a request
+// with no max_results, so the function must supply one and page through the
+// results itself.
+func TestSearchExperimentsWithoutMaxResults(t *testing.T) {
+	forEachServer(t, func(t *testing.T, uri string) {
+		server := newE2EServer(t, uri)
+		c := newE2EClient(t, uri)
+		ctx := context.Background()
+		prefix := uniq("search")
+		for i := 0; i < 3; i++ {
+			var created struct {
+				ID string `json:"experiment_id"`
+			}
+			require.NoError(t, c.Do(ctx, "POST", "experiments/create", nil,
+				map[string]any{"name": fmt.Sprintf("%s-%d", prefix, i)}, &created))
+			id := created.ID
+			t.Cleanup(func() {
+				_ = c.Do(context.Background(), "POST", "experiments/delete", nil,
+					map[string]any{"experiment_id": id}, nil)
+			})
+		}
+		filter := fmt.Sprintf("name LIKE '%s-%%'", prefix)
+
+		all, err := server.Invoke(p.InvokeRequest{
+			Token: "mlflow:index:searchExperiments",
+			Args:  propMap(map[string]any{"filter": filter}),
+		})
+		require.NoError(t, err)
+		require.Empty(t, all.Failures)
+		assert.Equal(t, 3, all.Return.Get("experiments").AsArray().Len(), "unset maxResults returns every match")
+
+		capped, err := server.Invoke(p.InvokeRequest{
+			Token: "mlflow:index:searchExperiments",
+			Args:  propMap(map[string]any{"filter": filter, "maxResults": 2}),
+		})
+		require.NoError(t, err)
+		assert.Equal(t, 2, capped.Return.Get("experiments").AsArray().Len(), "maxResults caps the result")
+	})
+}
+
+// TestModelVersionDefaultStageIsNotAnInput: every model version starts in the
+// stage "None". Reading that default back as an input would show a diff on every
+// refresh and after every import of a version whose program sets no stage.
+func TestModelVersionDefaultStageIsNotAnInput(t *testing.T) {
+	forEachServer(t, func(t *testing.T, uri string) {
+		server := newE2EServer(t, uri)
+		c := newE2EClient(t, uri)
+		model := uniq("stage-model")
+		createModel(t, c, model)
+
+		urn := presource.NewURN("e2e", "e2e", "", "mlflow:registry:ModelVersion", "v1")
+		inputs := propMap(map[string]any{"name": model, "source": "s3://pulumi-e2e/model"})
+		created, err := server.Create(p.CreateRequest{Urn: urn, Properties: inputs})
+		require.NoError(t, err)
+
+		for name, req := range map[string]p.ReadRequest{
+			"refresh": {ID: created.ID, Urn: urn, Properties: created.Properties, Inputs: inputs},
+			"import":  {ID: created.ID, Urn: urn},
+		} {
+			read, err := server.Read(req)
+			require.NoError(t, err, name)
+			require.Equal(t, created.ID, read.ID, name)
+			_, hasStage := read.Inputs.GetOk("stage")
+			assert.False(t, hasStage, "%s: the default stage must not become an input", name)
+		}
+	})
+}
+
+// TestExperimentTagRemoval: dropping a tag from the program deletes it on the
+// server where MLflow has the endpoint (3.2 and later). Older servers have none,
+// so the update must still succeed and leave the tag in place.
+func TestExperimentTagRemoval(t *testing.T) {
+	forEachServer(t, func(t *testing.T, uri string) {
+		server := newE2EServer(t, uri)
+		c := newE2EClient(t, uri)
+		ctx := context.Background()
+		name := uniq("exp-tags")
+
+		urn := presource.NewURN("e2e", "e2e", "", "mlflow:index:Experiment", "exp")
+		before := propMap(map[string]any{"name": name, "tags": map[string]any{"keep": "1", "drop": "1"}})
+		after := propMap(map[string]any{"name": name, "tags": map[string]any{"keep": "1"}})
+		created, err := server.Create(p.CreateRequest{Urn: urn, Properties: before})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_ = c.Do(context.Background(), "POST", "experiments/delete", nil,
+				map[string]any{"experiment_id": created.ID}, nil)
+		})
+
+		_, err = server.Update(p.UpdateRequest{
+			ID: created.ID, Urn: urn, State: created.Properties, Inputs: after, OldInputs: before,
+		})
+		require.NoError(t, err, "removing a tag must not fail on any server version")
+
+		var got struct {
+			Experiment struct {
+				Tags []client.KeyValue `json:"tags"`
+			} `json:"experiment"`
+		}
+		require.NoError(t, c.Do(ctx, "GET", "experiments/get",
+			url.Values{"experiment_id": {created.ID}}, nil, &got))
+		tags := client.KVToMap(got.Experiment.Tags)
+		assert.Equal(t, "1", tags["keep"])
+
+		version, _ := c.ServerVersion(ctx)
+		v, perr := semver.ParseTolerant(version)
+		require.NoError(t, perr, "server version %q", version)
+		_, dropped := tags["drop"]
+		if v.GTE(semver.MustParse("3.2.0")) {
+			assert.False(t, dropped, "MLflow %s has delete-experiment-tag: the tag must be gone", version)
+		} else {
+			assert.True(t, dropped, "MLflow %s has no delete-experiment-tag: the tag stays", version)
+		}
 	})
 }

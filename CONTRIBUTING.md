@@ -22,13 +22,14 @@ provider/
   client/     # shared MLflow REST client, Config, auth, error handling, version detection, tag helpers
   version/    # var Version string (injected at build via -ldflags)
   tracking/   # module "index": Experiment (+ docs.go) + data-source functions
-  registry/   # module "registry": RegisteredModel, ModelVersion, RegisteredModelAlias (+ docs.go)
+  registry/   # module "registry": RegisteredModel, ModelVersion, RegisteredModelAlias, RegisteredModelTag,
+              # ModelVersionPromotion (+ artifacts.go, the artifact copy backends) (+ docs.go)
   auth/       # module "auth": User, ExperimentPermission, RegisteredModelPermission (+ descriptions.go)
   e2e/        # build-tagged (e2e) lifecycle tests against a real server
   provider.go # infer.NewProviderBuilder(): metadata + aggregates modules
   modules.go  # wires tracking/registry/auth Resources()+Functions() together
   cmd/pulumi-resource-mlflow/  # main.go + committed schema.json
-docs/         # _index.md, installation-configuration.md, how-to/, logo.svg
+docs/         # _index.md (Registry overview page), how-to/ (Registry guides), logo.svg
 examples/     # python/ + typescript/ example programs
 sdk/          # generated SDKs (nodejs, python, go) — regenerated, do not hand-edit
 .github/workflows/  # build.yml (PR), integration.yml (e2e matrix), release.yml (tag)
@@ -126,8 +127,11 @@ a `## Import` section in the description string.
 > helper funcs that add fences (`auth/descriptions.go`), or the `md()` sentinel that turns `§` into a backtick
 > (`registry/docs.go`).
 
-Overview and install pages live in `docs/_index.md` and `docs/installation-configuration.md` (with YAML
-front-matter). How-to guides go in `docs/how-to/`.
+The Pulumi Registry overview page is `docs/_index.md`. It must start with YAML front matter and keep the sections
+the Registry requires (Installation, Example Usage, Configuration) — see
+[docs/registry-submission.md](docs/registry-submission.md). How-to guides go in `docs/how-to/`. They are copied into
+the Registry's Guides section as they are, so each starts with front matter (`title`, `meta_desc`, `layout: package`,
+`weight`) and has no `#` heading. The README is also the npm and PyPI package page: keep its links absolute.
 
 ## Testing
 
@@ -146,6 +150,16 @@ front-matter). How-to guides go in `docs/how-to/`.
 
   > On macOS, port 5000 is often taken by AirPlay — use `MLFLOW_PORT=5050`. Model-version `source` must be a
   > non-local URI (e.g. `s3://...`) unless a `run_id` is supplied.
+
+- **End-to-end, `ModelVersionPromotion`:** copying between servers needs more than one, so it has its own stack:
+  two pairs of MLflow servers (one pair with `s3://` artifact roots, one that proxies artifacts) and a local
+  S3-compatible store ([moto](https://github.com/getmoto/moto)), defined in
+  `provider/e2e/docker-compose.promotion.yml`. The tests copy real files over all four backend combinations.
+
+  ```bash
+  make promotion-up && make test_e2e_promotion && make promotion-down
+  make promotion-up MLFLOW_TAG=v2.22.4       # another MLflow version
+  ```
 
 - **Lint:** `make lint` (golangci-lint).
 

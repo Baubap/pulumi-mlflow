@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	trackingURI       = "https://baubap-ml-mlflow-testing.baubap.com"
+	trackingURI       = "https://mlflow-testing.example.com"
 	pluginDownloadURL = "https://github.com/Baubap/pulumi-mlflow/releases/download/v${VERSION}"
 )
 
@@ -73,7 +73,7 @@ func TestNewProviderVersionUpdatesInPlace(t *testing.T) {
 
 func TestNewTrackingServerReplacesProvider(t *testing.T) {
 	resp := diffConfig(t, defaultProviderInputs(trackingURI, "0.2.3"),
-		defaultProviderInputs("https://baubap-ml-mlflow-production.baubap.com", "0.2.3"))
+		defaultProviderInputs("https://mlflow-production.example.com", "0.2.3"))
 	if !replaces(resp) {
 		t.Fatalf("a different tracking server must replace the provider: %+v", resp.DetailedDiff)
 	}

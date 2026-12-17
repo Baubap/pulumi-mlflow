@@ -72,6 +72,18 @@ type experimentDTO struct {
 	Tags             []client.KeyValue `json:"tags"`
 }
 
+// endpointMissing reports whether err is the bare 404 a server gives for a route
+// it does not have: MLflow answers a missing resource with a JSON error code,
+// and an unknown route with an HTML page that carries none.
+func endpointMissing(err error) bool {
+	var apiErr *client.APIError
+	return errors.Is(err, client.ErrEndpointNotFound) ||
+		(errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound && apiErr.ErrorCode == "")
+}
+
+// lifecycleDeleted is the lifecycle_stage of a soft-deleted experiment.
+const lifecycleDeleted = "deleted"
+
 func fetchExperiment(ctx context.Context, cl *client.Client, id string) (*experimentDTO, error) {
 	q := url.Values{}
 	q.Set("experiment_id", id)
@@ -137,6 +149,12 @@ func (Experiment) Read(
 		}
 		return infer.ReadResponse[ExperimentArgs, ExperimentState]{}, err
 	}
+	if dto.LifecycleStage == lifecycleDeleted {
+		// MLflow soft-deletes: experiments/get keeps returning a deleted
+		// experiment, and every write to it fails with INVALID_STATE. For
+		// Pulumi it is gone.
+		return infer.ReadResponse[ExperimentArgs, ExperimentState]{}, nil
+	}
 
 	inputs := req.Inputs
 	inputs.Name = dto.Name
@@ -183,10 +201,19 @@ func (Experiment) Update(
 			return infer.UpdateResponse[ExperimentState]{}, err
 		}
 	}
-	if len(removals) > 0 {
+	for i, k := range removals {
+		err := cl.Do(ctx, http.MethodPost, "experiments/delete-experiment-tag", nil,
+			map[string]any{"experiment_id": id, "key": k}, nil)
+		if err == nil || errors.Is(err, client.ErrNotFound) {
+			continue // removed, or already absent
+		}
+		if !endpointMissing(err) {
+			return infer.UpdateResponse[ExperimentState]{}, err
+		}
 		p.GetLogger(ctx).Warningf(
-			"MLflow has no delete-experiment-tag endpoint; tags %v cannot be removed in place and remain on experiment %s",
-			removals, id)
+			"this MLflow server has no delete-experiment-tag endpoint (added in MLflow 3.2); "+
+				"tags %v cannot be removed in place and remain on experiment %s", removals[i:], id)
+		break
 	}
 
 	dto, err := fetchExperiment(ctx, cl, id)

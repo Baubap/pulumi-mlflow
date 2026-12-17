@@ -22,14 +22,14 @@ VERSION_GENERIC   = $(shell pulumictl convert-version --language generic --versi
 
 # MLflow integration test settings (see mlflow-up / test_matrix).
 MLFLOW_IMAGE ?= ghcr.io/mlflow/mlflow
-MLFLOW_TAG   ?= v3.1.0
+MLFLOW_TAG   ?= v3.18.1
 MLFLOW_PORT  ?= 5000
 export MLFLOW_TRACKING_URI ?= http://localhost:$(MLFLOW_PORT)
 # Server config for the ephemeral container — override to test other backends
 # (e.g. MLFLOW_SERVER_ARGS="--backend-store-uri postgresql://...").
 MLFLOW_SERVER_ARGS ?= --backend-store-uri sqlite:////tmp/mlflow.db --artifacts-destination /tmp/artifacts
 # Versions swept by `test_matrix`.
-MLFLOW_TAGS  ?= v2.16.2 v3.1.0
+MLFLOW_TAGS  ?= v2.22.4 v3.18.1
 
 export PULUMI_IGNORE_AMBIENT_PLUGINS = true
 
@@ -152,6 +152,40 @@ test_matrix:
 		$(MAKE) mlflow-down; \
 		test $$status -eq 0 || exit $$status; \
 	done
+
+# ---- ModelVersionPromotion end-to-end tests (Docker Compose) ------------------
+
+# Two pairs of MLflow servers (s3:// roots on :5001/:5002, proxied artifacts on
+# :5003/:5004) and an S3-compatible store on :9000. See the compose file.
+PROMOTION_COMPOSE := provider/e2e/docker-compose.promotion.yml
+
+.PHONY: promotion-up promotion-down test_e2e_promotion
+promotion-up:
+	MLFLOW_TAG=$(MLFLOW_TAG) docker compose -f $(PROMOTION_COMPOSE) up -d
+	@echo "waiting for the promotion servers (MLflow $(MLFLOW_TAG)) ..."; \
+	for i in $$(seq 1 90); do \
+		ok=1; \
+		for port in 5001 5002 5003 5004; do \
+			curl -sf http://localhost:$$port/health >/dev/null 2>&1 || ok=0; \
+		done; \
+		curl -sf http://localhost:9000/moto-api/ >/dev/null 2>&1 || ok=0; \
+		if [ $$ok -eq 1 ]; then echo "ready"; exit 0; fi; \
+		sleep 2; \
+	done; \
+	echo "the promotion servers did not become ready"; \
+	docker compose -f $(PROMOTION_COMPOSE) logs --tail 40; exit 1
+
+promotion-down:
+	-docker compose -f $(PROMOTION_COMPOSE) down -v
+
+# The S3 credentials are dummies for the local store. AWS_S3_FORCE_PATH_STYLE is
+# what an S3-compatible endpoint on localhost needs.
+test_e2e_promotion:
+	MLFLOW_PROMOTION_S3_SOURCE_URI=http://localhost:5001 MLFLOW_PROMOTION_S3_DEST_URI=http://localhost:5002 \
+	MLFLOW_PROMOTION_PROXY_SOURCE_URI=http://localhost:5003 MLFLOW_PROMOTION_PROXY_DEST_URI=http://localhost:5004 \
+	AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1 \
+	AWS_ENDPOINT_URL_S3=http://localhost:9000 AWS_S3_FORCE_PATH_STYLE=true \
+	go test -v -count=1 -tags=e2e -timeout 20m -run 'TestModelVersionPromotion' ./provider/e2e/...
 
 # ---- misc --------------------------------------------------------------------
 

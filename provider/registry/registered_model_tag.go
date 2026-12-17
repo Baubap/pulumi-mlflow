@@ -46,13 +46,13 @@ const registeredModelTagDesc = "Manages a single key/value tag on a registered m
 	"// Publish a service's host as a tag on a model created by the training pipeline.\n" +
 	"new mlflow.registry.RegisteredModelTag(\"serving-host\", {\n" +
 	"    name: \"fraud-detector\",\n    key: \"model_serving_host\",\n" +
-	"    value: \"https://ml-fraud-prod.baubap.com\",\n});\n```\n" +
+	"    value: \"https://fraud.models.example.com\",\n});\n```\n" +
 	"{{% /choosable %}}\n" +
 	"{{% choosable language python %}}\n" +
 	"```python\nimport baubap_mlflow as mlflow\n\n" +
 	"mlflow.registry.RegisteredModelTag(\"serving-host\",\n" +
 	"    name=\"fraud-detector\",\n    key=\"model_serving_host\",\n" +
-	"    value=\"https://ml-fraud-prod.baubap.com\")\n```\n" +
+	"    value=\"https://fraud.models.example.com\")\n```\n" +
 	"{{% /choosable %}}\n" +
 	"{{< /chooser >}}\n{{% /example %}}\n{{% /examples %}}\n\n" +
 	"## Import\n\n```sh\npulumi import mlflow:registry:RegisteredModelTag serving-host <modelName>/<key>\n```"

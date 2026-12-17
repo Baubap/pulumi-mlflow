@@ -10,21 +10,24 @@ const experimentDesc = "" +
 	"Manages an MLflow **experiment** — a named container that groups runs and their artifacts.\n\n" +
 	"Backed by the MLflow [experiments REST API](https://mlflow.org/docs/latest/api_reference/rest-api.html#create-experiment). " +
 	"Works against MLflow tracking servers 2.x and 3.x.\n\n" +
-	"> **Note:** MLflow exposes no `delete-experiment-tag` endpoint, so removing a tag in place is not supported; " +
-	"remove it out of band or recreate the experiment. `artifactLocation` is set once at creation — changing it replaces the experiment.\n\n" +
+	"`artifactLocation` is set once at creation, so changing it replaces the experiment. Removing a tag from `tags` " +
+	"deletes it on MLflow 3.2 and later; earlier servers have no endpoint for that, so the provider warns and the tag stays.\n\n" +
+	"> **Deleting is a soft delete.** MLflow marks the experiment and its runs as deleted and keeps the name reserved, " +
+	"so an experiment with the same name cannot be created again until the deleted one is restored or permanently " +
+	"removed with `mlflow gc`. For the same reason a replacement (a change of `artifactLocation`) needs a new `name` as well.\n\n" +
 	"{{% examples %}}\n## Example Usage\n{{% example %}}\n" +
 	"{{< chooser language \"typescript,python,go\" >}}\n" +
 	"{{% choosable language typescript %}}\n" +
 	"```typescript\nimport * as mlflow from \"@baubap/mlflow\";\n\n" +
-	"const experiment = new mlflow.Experiment(\"demo\", {\n    name: \"fraud-detection\",\n    tags: { team: \"foundations\" },\n});\n```\n" +
+	"const experiment = new mlflow.Experiment(\"demo\", {\n    name: \"fraud-detection\",\n    tags: { team: \"ml-platform\" },\n});\n```\n" +
 	"{{% /choosable %}}\n" +
 	"{{% choosable language python %}}\n" +
 	"```python\nimport baubap_mlflow as mlflow\n\n" +
-	"experiment = mlflow.Experiment(\"demo\",\n    name=\"fraud-detection\",\n    tags={\"team\": \"foundations\"})\n```\n" +
+	"experiment = mlflow.Experiment(\"demo\",\n    name=\"fraud-detection\",\n    tags={\"team\": \"ml-platform\"})\n```\n" +
 	"{{% /choosable %}}\n" +
 	"{{% choosable language go %}}\n" +
 	"```go\n_, err := mlflow.NewExperiment(ctx, \"demo\", &mlflow.ExperimentArgs{\n" +
-	"    Name: pulumi.String(\"fraud-detection\"),\n    Tags: pulumi.StringMap{\"team\": pulumi.String(\"foundations\")},\n})\n```\n" +
+	"    Name: pulumi.String(\"fraud-detection\"),\n    Tags: pulumi.StringMap{\"team\": pulumi.String(\"ml-platform\")},\n})\n```\n" +
 	"{{% /choosable %}}\n" +
 	"{{< /chooser >}}\n{{% /example %}}\n{{% /examples %}}\n\n" +
 	"## Import\n\n" +
@@ -69,12 +72,12 @@ const searchExperimentsDesc = "" +
 	"{{% examples %}}\n## Example Usage\n{{% example %}}\n" +
 	"{{< chooser language \"typescript,python,go\" >}}\n" +
 	"{{% choosable language typescript %}}\n" +
-	"```typescript\nimport * as mlflow from \"@baubap/mlflow\";\n\nconst results = await mlflow.searchExperiments({ filter: \"tags.team = 'foundations'\" });\n```\n" +
+	"```typescript\nimport * as mlflow from \"@baubap/mlflow\";\n\nconst results = await mlflow.searchExperiments({ filter: \"tags.team = 'ml-platform'\" });\n```\n" +
 	"{{% /choosable %}}\n" +
 	"{{% choosable language python %}}\n" +
-	"```python\nimport baubap_mlflow as mlflow\n\nresults = mlflow.search_experiments(filter=\"tags.team = 'foundations'\")\n```\n" +
+	"```python\nimport baubap_mlflow as mlflow\n\nresults = mlflow.search_experiments(filter=\"tags.team = 'ml-platform'\")\n```\n" +
 	"{{% /choosable %}}\n" +
 	"{{% choosable language go %}}\n" +
-	"```go\nresults, err := mlflow.SearchExperiments(ctx, &mlflow.SearchExperimentsArgs{Filter: pulumi.StringRef(\"tags.team = 'foundations'\")}, nil)\n```\n" +
+	"```go\nresults, err := mlflow.SearchExperiments(ctx, &mlflow.SearchExperimentsArgs{Filter: pulumi.StringRef(\"tags.team = 'ml-platform'\")}, nil)\n```\n" +
 	"{{% /choosable %}}\n" +
 	"{{< /chooser >}}\n{{% /example %}}\n{{% /examples %}}"

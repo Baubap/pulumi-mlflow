@@ -153,6 +153,9 @@ func (ModelVersion) Create(
 	}, nil
 }
 
+// stageNone is the stage MLflow gives a model version nobody has transitioned.
+const stageNone = "None"
+
 // Read refreshes a ModelVersion from the server.
 func (ModelVersion) Read(
 	ctx context.Context, req infer.ReadRequest[ModelVersionArgs, ModelVersionState],
@@ -177,6 +180,12 @@ func (ModelVersion) Read(
 		Description: strPtrOrNil(dto.Description),
 		Tags:        client.KVToMap(dto.Tags),
 		Stage:       strPtrOrNil(dto.CurrentStage),
+	}
+	// Every version starts in the stage "None". Unless the program set a stage,
+	// reading that default back as an input would show a diff on every refresh
+	// and after every import.
+	if dto.CurrentStage == stageNone && req.Inputs.Stage == nil {
+		in.Stage = nil
 	}
 	return infer.ReadResponse[ModelVersionArgs, ModelVersionState]{
 		ID:     req.ID,

@@ -95,20 +95,20 @@ func TestRegisteredModelTagLifecycle(t *testing.T) {
 			Inputs: propMap(map[string]any{
 				"name":  "fraud-detector",
 				"key":   "model_serving_host",
-				"value": "https://ml-a-prod.baubap.com",
+				"value": "https://models-a.example.com",
 			}),
 			Hook: func(_, output property.Map) {
-				assert.Equal(t, "https://ml-a-prod.baubap.com", output.Get("value").AsString())
+				assert.Equal(t, "https://models-a.example.com", output.Get("value").AsString())
 			},
 		},
 		Updates: []integration.Operation{{
 			Inputs: propMap(map[string]any{
 				"name":  "fraud-detector",
 				"key":   "model_serving_host",
-				"value": "https://ml-b-prod.baubap.com",
+				"value": "https://models-b.example.com",
 			}),
 			Hook: func(_, output property.Map) {
-				assert.Equal(t, "https://ml-b-prod.baubap.com", output.Get("value").AsString())
+				assert.Equal(t, "https://models-b.example.com", output.Get("value").AsString())
 			},
 		}},
 	}.Run(t, server)

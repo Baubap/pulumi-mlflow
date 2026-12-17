@@ -3,14 +3,14 @@ import * as mlflow from "@baubap/mlflow";
 // A tracking experiment.
 const experiment = new mlflow.Experiment("demo", {
     name: "fraud-detection",
-    tags: { team: "foundations", env: "dev" },
+    tags: { team: "ml-platform", env: "dev" },
 });
 
 // A registered model in the model registry.
 const model = new mlflow.registry.RegisteredModel("fraud", {
     name: "fraud-detector",
     description: "Gradient-boosted fraud model",
-    tags: { owner: "foundations" },
+    tags: { owner: "ml-platform" },
 });
 
 // A concrete version of that model.

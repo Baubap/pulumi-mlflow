@@ -87,7 +87,9 @@ class Experiment(pulumi.CustomResource):
 
         Backed by the MLflow [experiments REST API](https://mlflow.org/docs/latest/api_reference/rest-api.html#create-experiment). Works against MLflow tracking servers 2.x and 3.x.
 
-        > **Note:** MLflow exposes no `delete-experiment-tag` endpoint, so removing a tag in place is not supported; remove it out of band or recreate the experiment. `artifactLocation` is set once at creation — changing it replaces the experiment.
+        `artifactLocation` is set once at creation, so changing it replaces the experiment. Removing a tag from `tags` deletes it on MLflow 3.2 and later; earlier servers have no endpoint for that, so the provider warns and the tag stays.
+
+        > **Deleting is a soft delete.** MLflow marks the experiment and its runs as deleted and keeps the name reserved, so an experiment with the same name cannot be created again until the deleted one is restored or permanently removed with `mlflow gc`. For the same reason a replacement (a change of `artifactLocation`) needs a new `name` as well.
 
         ## Example Usage
 
@@ -116,7 +118,9 @@ class Experiment(pulumi.CustomResource):
 
         Backed by the MLflow [experiments REST API](https://mlflow.org/docs/latest/api_reference/rest-api.html#create-experiment). Works against MLflow tracking servers 2.x and 3.x.
 
-        > **Note:** MLflow exposes no `delete-experiment-tag` endpoint, so removing a tag in place is not supported; remove it out of band or recreate the experiment. `artifactLocation` is set once at creation — changing it replaces the experiment.
+        `artifactLocation` is set once at creation, so changing it replaces the experiment. Removing a tag from `tags` deletes it on MLflow 3.2 and later; earlier servers have no endpoint for that, so the provider warns and the tag stays.
+
+        > **Deleting is a soft delete.** MLflow marks the experiment and its runs as deleted and keeps the name reserved, so an experiment with the same name cannot be created again until the deleted one is restored or permanently removed with `mlflow gc`. For the same reason a replacement (a change of `artifactLocation`) needs a new `name` as well.
 
         ## Example Usage
 

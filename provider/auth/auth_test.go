@@ -66,9 +66,9 @@ func fakeAuthServer(t *testing.T) *httptest.Server {
 	mux.HandleFunc("/api/2.0/mlflow/users/update-password", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{})
 	})
-	mux.HandleFunc("/api/2.0/mlflow/users/delete", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("/api/2.0/mlflow/users/delete", requireJSONBody(func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{})
-	})
+	}))
 
 	mux.HandleFunc("/api/2.0/mlflow/experiments/permissions/create", func(w http.ResponseWriter, r *http.Request) {
 		body := decode(r)
@@ -91,9 +91,10 @@ func fakeAuthServer(t *testing.T) *httptest.Server {
 		mu.Unlock()
 		writeJSON(w, map[string]any{})
 	})
-	mux.HandleFunc("/api/2.0/mlflow/experiments/permissions/delete", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, map[string]any{})
-	})
+	mux.HandleFunc("/api/2.0/mlflow/experiments/permissions/delete",
+		requireJSONBody(func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, map[string]any{})
+		}))
 
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -163,4 +164,20 @@ func TestExperimentPermissionLifecycle(t *testing.T) {
 			},
 		}},
 	}.Run(t, server)
+}
+
+// requireJSONBody makes a DELETE handler behave like the MLflow 2.x auth app,
+// which reads its parameters from the JSON body only and answers 415 Unsupported
+// Media Type when the request carries just a query string.
+func requireJSONBody(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if r.Header.Get("Content-Type") != "application/json" ||
+			json.NewDecoder(r.Body).Decode(&body) != nil || body["username"] == nil {
+			http.Error(w, "Did not attempt to load JSON data because the request Content-Type was not "+
+				"'application/json'.", http.StatusUnsupportedMediaType)
+			return
+		}
+		next(w, r)
+	}
 }

@@ -1,4 +1,9 @@
-# Tag a model you don't own
+---
+title: "Tag a model you don't own"
+meta_desc: Manage a single tag on an MLflow registered model that another team or pipeline owns, with the Pulumi MLflow provider.
+layout: package
+weight: 4
+---
 
 Often the registered model itself is created and owned elsewhere — by a training pipeline, a data scientist's
 notebook, or a different Pulumi stack — but you still want to attach a piece of governance metadata to it from your
@@ -6,8 +11,8 @@ infrastructure: which host currently serves it, which team owns it, a cost cente
 
 `RegisteredModelTag` manages a **single tag** on an existing registered model **without taking ownership of the
 model**. It's the MLflow analogue of `aws.ec2.Tag`: Pulumi creates, updates and deletes exactly that one tag and
-leaves the rest of the model alone. This is the pattern Baubap uses to record, from the serving stack, the endpoint
-where each model is deployed.
+leaves the rest of the model alone. A common use is recording, from the stack that
+serves a model, the endpoint where it is deployed.
 
 ## Reference the model, attach one tag
 
@@ -24,7 +29,7 @@ const served = mlflow.registry.getRegisteredModel({ name: "fraud-detector" });
 new mlflow.registry.RegisteredModelTag("fraud-serving-host", {
     name: "fraud-detector",
     key: "serving_host",
-    value: "https://baubap-ml-mlflow-production.baubap.com",
+    value: "https://fraud.models.example.com",
 });
 
 export const owner = served.then(m => m.tags["owner"]);
@@ -40,7 +45,7 @@ served = mlflow.registry.get_registered_model(name="fraud-detector")
 mlflow.registry.RegisteredModelTag("fraud-serving-host",
     name="fraud-detector",
     key="serving_host",
-    value="https://baubap-ml-mlflow-production.baubap.com")
+    value="https://fraud.models.example.com")
 ```
 
 …and in Go:
@@ -63,7 +68,7 @@ func main() {
 		_, err := registry.NewRegisteredModelTag(ctx, "fraud-serving-host", &registry.RegisteredModelTagArgs{
 			Name:  pulumi.String("fraud-detector"),
 			Key:   pulumi.String("serving_host"),
-			Value: pulumi.String("https://baubap-ml-mlflow-production.baubap.com"),
+			Value: pulumi.String("https://fraud.models.example.com"),
 		})
 		return err
 	})
@@ -80,8 +85,8 @@ created).
  new mlflow.registry.RegisteredModelTag("fraud-serving-host", {
      name: "fraud-detector",
      key: "serving_host",
--    value: "https://baubap-ml-mlflow-production.baubap.com",
-+    value: "https://baubap-ml-mlflow-canary.baubap.com",
+-    value: "https://fraud.models.example.com",
++    value: "https://fraud-canary.models.example.com",
  });
 ```
 
@@ -105,9 +110,9 @@ others:
 ```typescript
 const model = "fraud-detector";
 for (const [key, value] of Object.entries({
-    serving_host: "https://baubap-ml-mlflow-production.baubap.com",
-    owner: "foundations",
-    cost_center: "ml-platform",
+    serving_host: "https://fraud.models.example.com",
+    owner: "ml-platform",
+    cost_center: "cc-1042",
 })) {
     new mlflow.registry.RegisteredModelTag(`fraud-${key}`, { name: model, key, value });
 }
